@@ -1,0 +1,78 @@
+---
+title: "Authenticate with Oasis Liquido's REST API"
+description: "Learn how to register, log in, and pass JWT bearer tokens in API requests to Oasis Liquido. Covers access tokens, refresh flow, and logout."
+---
+
+Oasis Liquido authenticates every API request using JSON Web Tokens (JWT). After logging in, you receive a short-lived `access_token` in the response body. A `refresh_token` is simultaneously set as an **httpOnly cookie** by the server — it is not in the JSON response. Pass the access token as a `Bearer` header on all protected endpoints.
+
+## Register a new account
+
+Send a POST request to `/api/v1/auth/register` with your user details. On success you receive the `access_token` in the response body; the `refresh_token` is set as an httpOnly cookie automatically.
+
+<ParamField body="email" type="string" required>Email address — must be unique across the platform</ParamField>
+<ParamField body="password" type="string" required>Password for the account</ParamField>
+<ParamField body="name" type="string" required>Full display name</ParamField>
+<ParamField body="phone" type="string">Optional phone number</ParamField>
+<ParamField body="role" type="string">One of: `patient`, `doctor`, `receptionist`, `pharmacy_manager`, `delivery_driver`. Defaults to `patient`.</ParamField>
+
+```bash
+curl -X POST http://localhost:8000/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"ana@example.com","password":"secret123","name":"Ana López","role":"patient"}'
+```
+
+```json
+{
+  "success": true,
+  "data": {
+    "user": { "id": "clx...", "email": "ana@example.com", "name": "Ana López", "role": "patient" },
+    "access_token": "eyJ..."
+  }
+}
+```
+
+<Note>The `refresh_token` is set as an httpOnly cookie by the server — it does not appear in the JSON response body. In browser environments it is sent automatically with subsequent requests.</Note>
+
+## Log in
+
+```bash
+curl -X POST http://localhost:8000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"ana@example.com","password":"secret123"}'
+```
+
+## Use the access token
+
+Pass the `access_token` as a `Bearer` header on every protected request:
+
+```bash
+curl http://localhost:8000/api/v1/appointments \
+  -H "Authorization: Bearer eyJ..."
+```
+
+## Refresh the token
+
+When the access token expires, call `/api/v1/auth/refresh`. The refresh token is stored as an httpOnly cookie — no request body needed.
+
+<Note>The refresh token is set automatically as an httpOnly cookie on login. Your HTTP client must send cookies for this endpoint to work.</Note>
+
+```bash
+curl -X POST http://localhost:8000/api/v1/auth/refresh --cookie "..."
+```
+
+Response: `{ "success": true, "data": { "access_token": "eyJ...", "refresh_token": "eyJ..." } }`
+
+## Log out
+
+```bash
+curl -X POST http://localhost:8000/api/v1/auth/logout \
+  -H "Authorization: Bearer eyJ..."
+```
+
+## Error codes
+
+| Status | Meaning |
+|---|---|
+| 401 | Missing or invalid access token |
+| 403 | Valid token but insufficient role permissions |
+| 409 | Email already registered |

@@ -1,0 +1,123 @@
+---
+title: "Sales API: process pharmacy purchases and orders"
+description: "Create pharmacy sales with optional prescription linkage. Set is_delivery to true to auto-create a DeliveryOrder and receive its ID in the response."
+---
+
+The Sales API handles the point-of-sale flow for pharmacy managers. A sale records the medicines dispensed, the amounts charged, and optionally links the transaction to a patient and a digital prescription. When `is_delivery` is set to `true`, the API automatically creates a `DeliveryOrder` and returns its ID and initial status alongside the sale confirmation.
+
+---
+
+## POST /api/v1/sales
+
+Create a new pharmacy sale. Requires the `pharmacy_manager` role. The pharmacy is inferred from the authenticated manager's profile; no `pharmacy_id` field is needed in the request body.
+
+### Request body
+
+<ParamField body="items" type="object[]" required>
+  One or more line items in the sale.
+  <Expandable title="SaleItemRequest properties">
+    <ParamField body="medicine_id" type="string" required>
+      UUID of the medicine being sold.
+    </ParamField>
+    <ParamField body="quantity" type="number" required>
+      Number of units sold.
+    </ParamField>
+    <ParamField body="unit_price" type="number" required>
+      Price per unit at time of sale.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="patient_id" type="string">
+  UUID of the patient purchasing. Optional for anonymous counter sales.
+</ParamField>
+
+<ParamField body="prescription_id" type="string">
+  UUID of a validated prescription to link to this sale. Include when dispensing prescription-only medicines.
+</ParamField>
+
+<ParamField body="is_delivery" type="boolean" required>
+  Set to `true` to create a delivery order for this sale. When `true`, `delivery_address`, `delivery_lat`, and `delivery_lng` are required.
+</ParamField>
+
+<ParamField body="delivery_address" type="string">
+  Full street address for delivery. Required when `is_delivery` is `true`.
+</ParamField>
+
+<ParamField body="delivery_lat" type="number">
+  Delivery latitude coordinate. Required when `is_delivery` is `true`.
+</ParamField>
+
+<ParamField body="delivery_lng" type="number">
+  Delivery longitude coordinate. Required when `is_delivery` is `true`.
+</ParamField>
+
+<ParamField body="notes" type="string">
+  Optional notes for the sale or delivery.
+</ParamField>
+
+### curl example — counter sale
+
+```bash
+curl --request POST http://localhost:8000/api/v1/sales \
+  --header "Authorization: Bearer <access_token>" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "items": [
+      {
+        "medicine_id": "med-uuid-001",
+        "quantity": 2,
+        "unit_price": 12.50
+      }
+    ],
+    "patient_id": "patient-uuid-001",
+    "prescription_id": "rx-uuid-001",
+    "is_delivery": false
+  }'
+```
+
+### curl example — delivery sale
+
+```bash
+curl --request POST http://localhost:8000/api/v1/sales \
+  --header "Authorization: Bearer <access_token>" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "items": [
+      {
+        "medicine_id": "med-uuid-001",
+        "quantity": 1,
+        "unit_price": 12.50
+      }
+    ],
+    "patient_id": "patient-uuid-001",
+    "is_delivery": true,
+    "delivery_address": "Av. Reforma 100, CDMX",
+    "delivery_lat": 19.4270,
+    "delivery_lng": -99.1670
+  }'
+```
+
+---
+
+## Response fields
+
+<ResponseField name="sale_id" type="string" required>
+  UUID of the newly created sale record.
+</ResponseField>
+
+<ResponseField name="delivery_order" type="object">
+  Present only when `is_delivery` was `true`. Contains the created delivery order reference.
+  <Expandable title="properties">
+    <ResponseField name="id" type="string" required>
+      UUID of the delivery order.
+    </ResponseField>
+    <ResponseField name="status" type="string" required>
+      Initial status of the delivery order, always `pending` on creation.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<Note>
+Setting `is_delivery: true` automatically creates a `DeliveryOrder` with status `pending`. The order can then be assigned to a driver via the [Delivery Orders API](/api/delivery-orders).
+</Note>

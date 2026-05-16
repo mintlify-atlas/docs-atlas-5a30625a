@@ -1,0 +1,143 @@
+---
+title: "Smart appointment scheduling with specialist search"
+description: "Book consultations across Nicaragua's top hospitals — search by specialty, pick a time slot, and manage the full appointment lifecycle from one screen."
+keywords: ["appointments", "specialist", "booking", "clinic", "Nicaragua", "scheduled", "doctor", "scheduling"]
+---
+
+Oasis Liquido lets patients find and book specialist appointments at any partnered clinic in Nicaragua — from Hospital Vivian Pellas in Managua to regional facilities — without phone calls or waiting-room sign-up sheets. The scheduling system checks for conflicts automatically, so double-bookings are impossible, and every status change is recorded for audit purposes.
+
+## Patient booking workflow
+
+<Steps>
+  <Step title="Search for a specialist">
+    Browse the list of available doctors filtered by specialty (Medicina General, Cardiología, Pediatría, and more). Each doctor profile shows their clinic affiliation and available time blocks.
+  </Step>
+  <Step title="Pick a time slot">
+    Select a date and time. The platform validates that the requested slot does not conflict with the doctor's existing confirmed appointments before accepting the request.
+  </Step>
+  <Step title="Confirm the booking">
+    Submit the `CreateAppointmentRequest`. The appointment is created with status `scheduled` and appears immediately in both your timeline and the doctor's calendar.
+  </Step>
+  <Step title="Attend and complete">
+    On the day of the visit the receptionist or doctor advances the status to `confirmed`, then `in_progress` when the consultation begins, and finally `completed` when it ends.
+  </Step>
+</Steps>
+
+## Appointment lifecycle
+
+An appointment moves through the following states. Once `completed` or `cancelled`, the status is final.
+
+| Status | Who sets it | Meaning |
+| --- | --- | --- |
+| `scheduled` | System (on creation) | Booking confirmed, waiting for clinic review |
+| `confirmed` | Doctor / receptionist | Slot locked; added to the doctor's calendar |
+| `in_progress` | Doctor / receptionist | Patient is currently in consultation |
+| `completed` | Doctor / receptionist | Consultation finished |
+| `cancelled` | Patient, doctor, or admin | Appointment will not take place |
+
+```typescript
+export type AppointmentStatus =
+  | 'scheduled'
+  | 'confirmed'
+  | 'in_progress'
+  | 'completed'
+  | 'cancelled';
+```
+
+## Creating an appointment
+
+Send a `POST` request to `/api/v1/appointments` with the following body. Only patients can create appointments.
+
+```typescript
+export interface CreateAppointmentRequest {
+  doctor_id: string;        // UUID of the target doctor
+  clinic_id: string;        // UUID of the clinic where the appointment takes place
+  date_time: string;        // ISO 8601 datetime, e.g. "2025-07-15T09:30:00Z"
+  duration_minutes?: number; // Defaults to 30 minutes if omitted
+}
+```
+
+**Example request**
+
+```json
+{
+  "doctor_id": "clx2j4k0e0000abcd1234efgh",
+  "clinic_id": "clx2j4k0e0001abcd5678ijkl",
+  "date_time": "2025-07-15T09:30:00Z",
+  "duration_minutes": 45
+}
+```
+
+<Note>
+  `duration_minutes` is optional. The backend defaults to 30 minutes and uses this value when checking for scheduling conflicts.
+</Note>
+
+## Listing and filtering appointments
+
+Send a `GET` request to `/api/v1/appointments`. All parameters are optional.
+
+| Query parameter | Type | Description |
+| --- | --- | --- |
+| `patient_id` | `string` | Filter by patient |
+| `doctor_id` | `string` | Filter by doctor |
+| `clinic_id` | `string` | Filter by clinic |
+| `status` | `AppointmentStatus` | Filter by status value |
+| `date_from` | `string` (ISO date) | Include only appointments on or after this date |
+| `date_to` | `string` (ISO date) | Include only appointments on or before this date |
+| `page` | `number` | Page number for pagination (default: 1) |
+| `limit` | `number` | Results per page (default: 20) |
+
+The response is a paginated envelope:
+
+```json
+{
+  "success": true,
+  "data": [ /* Appointment[] */ ],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 47,
+    "totalPages": 3
+  }
+}
+```
+
+## Role-based filtering
+
+The API applies automatic scope rules based on the authenticated user's role. You do not need to pass your own ID — the backend injects it.
+
+| Role | What they see |
+| --- | --- |
+| `patient` | Only their own appointments |
+| `doctor` | Only appointments where they are the assigned doctor |
+| `receptionist` | Appointments at their affiliated clinic |
+| `admin` | All appointments across every clinic |
+
+<Tip>
+  Admins can combine `patient_id`, `doctor_id`, `clinic_id`, and `status` filters simultaneously for detailed cross-clinic reports.
+</Tip>
+
+## Updating appointment status
+
+To advance or cancel an appointment, send a `PATCH` request to `/api/v1/appointments/{id}/status`.
+
+```typescript
+export interface UpdateAppointmentStatusRequest {
+  status: AppointmentStatus;
+}
+```
+
+```json
+{
+  "status": "confirmed"
+}
+```
+
+<CardGroup cols={2}>
+  <Card title="Appointments API" icon="code" href="/api/appointments">
+    Full endpoint reference including request/response schemas and error codes
+  </Card>
+  <Card title="Doctor role" icon="user-doctor" href="/roles/doctor">
+    How doctors manage their consultation calendar and patient records
+  </Card>
+</CardGroup>

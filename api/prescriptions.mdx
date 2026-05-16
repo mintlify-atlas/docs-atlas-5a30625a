@@ -1,0 +1,203 @@
+---
+title: "Prescriptions API: issue, validate, and fulfill"
+description: "Create digital QR prescriptions, validate them by scanning the QR code, and record full or partial fulfillment of prescription lines at a pharmacy."
+---
+
+The Prescriptions API powers the full digital prescription workflow in Oasis Liquido. Doctors issue prescriptions with one or more medicine lines; each prescription generates a QR code that pharmacy staff can scan to validate authenticity and then fulfill partially or fully. The status progresses automatically as lines are fulfilled.
+
+---
+
+## POST /api/v1/prescriptions
+
+Create a new prescription. Only users with the `doctor` role can call this endpoint.
+
+### Request body
+
+<ParamField body="patient_id" type="string" required>
+  UUID of the patient receiving the prescription.
+</ParamField>
+
+<ParamField body="clinic_id" type="string" required>
+  UUID of the clinic issuing the prescription.
+</ParamField>
+
+<ParamField body="expiration_date" type="string" required>
+  ISO 8601 date after which the prescription is no longer valid, e.g. `2026-08-01`.
+</ParamField>
+
+<ParamField body="notes" type="string">
+  Optional clinical notes visible to the pharmacy.
+</ParamField>
+
+<ParamField body="lines" type="object[]" required>
+  One or more prescription lines, each specifying a medicine and quantity.
+  <Expandable title="line properties">
+    <ParamField body="medicine_id" type="string" required>
+      UUID of the medicine from the catalog.
+    </ParamField>
+    <ParamField body="quantity" type="number" required>
+      Number of units prescribed.
+    </ParamField>
+    <ParamField body="dosage_instructions" type="string">
+      Optional dosage or administration instructions (e.g., "Take one tablet every 8 hours").
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### curl example
+
+```bash
+curl --request POST http://localhost:8000/api/v1/prescriptions \
+  --header "Authorization: Bearer <access_token>" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "patient_id": "patient-uuid-001",
+    "clinic_id": "clinic-uuid-001",
+    "expiration_date": "2026-08-01",
+    "notes": "Review in 30 days",
+    "lines": [
+      {
+        "medicine_id": "med-uuid-001",
+        "quantity": 30,
+        "dosage_instructions": "Take one tablet every 8 hours with food"
+      }
+    ]
+  }'
+```
+
+---
+
+## GET /api/v1/prescriptions
+
+Return a paginated list of prescriptions visible to the authenticated user.
+
+### Query parameters
+
+<ParamField query="patient_id" type="string">
+  Filter by patient UUID.
+</ParamField>
+
+<ParamField query="doctor_id" type="string">
+  Filter by doctor UUID.
+</ParamField>
+
+<ParamField query="status" type="string">
+  Filter by prescription status. One of: `active`, `partially_fulfilled`, `fulfilled`, `expired`.
+</ParamField>
+
+<ParamField query="date_from" type="string">
+  ISO 8601 lower bound on `issue_date`.
+</ParamField>
+
+<ParamField query="page" type="number" default="1">
+  Page number.
+</ParamField>
+
+<ParamField query="limit" type="number" default="20">
+  Results per page.
+</ParamField>
+
+### curl example
+
+```bash
+curl "http://localhost:8000/api/v1/prescriptions?status=active&patient_id=patient-uuid-001" \
+  --header "Authorization: Bearer <access_token>"
+```
+
+---
+
+## GET /api/v1/prescriptions/:id
+
+Retrieve a single prescription with its lines expanded, including medicine details for each line.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  UUID of the prescription.
+</ParamField>
+
+### curl example
+
+```bash
+curl http://localhost:8000/api/v1/prescriptions/rx-uuid-001 \
+  --header "Authorization: Bearer <access_token>"
+```
+
+---
+
+## POST /api/v1/prescriptions/validate
+
+Validate a prescription by scanning its QR code. Pharmacy staff call this endpoint to confirm authenticity before dispensing.
+
+### Request body
+
+<ParamField body="qr_data" type="string" required>
+  The raw string payload decoded from the prescription's QR code.
+</ParamField>
+
+### curl example
+
+```bash
+curl --request POST http://localhost:8000/api/v1/prescriptions/validate \
+  --header "Authorization: Bearer <access_token>" \
+  --header "Content-Type: application/json" \
+  --data '{"qr_data": "RX:rx-uuid-001:patient-uuid-001:2026-08-01"}'
+```
+
+---
+
+## POST /api/v1/prescriptions/:id/fulfill
+
+Record a partial or full fulfillment of a prescription at a pharmacy. Updates `quantity_fulfilled` for each specified line and recalculates the prescription status.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  UUID of the prescription to fulfill.
+</ParamField>
+
+### Request body
+
+<ParamField body="pharmacy_id" type="string" required>
+  UUID of the fulfilling pharmacy.
+</ParamField>
+
+<ParamField body="items" type="object[]" required>
+  The lines being fulfilled in this transaction.
+  <Expandable title="item properties">
+    <ParamField body="prescription_line_id" type="string" required>
+      UUID of the prescription line being fulfilled.
+    </ParamField>
+    <ParamField body="quantity_fulfilled" type="number" required>
+      Number of units being dispensed for this line.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+### curl example
+
+```bash
+curl --request POST http://localhost:8000/api/v1/prescriptions/rx-uuid-001/fulfill \
+  --header "Authorization: Bearer <access_token>" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "pharmacy_id": "pharm-uuid-001",
+    "items": [
+      {
+        "prescription_line_id": "line-uuid-001",
+        "quantity_fulfilled": 15
+      }
+    ]
+  }'
+```
+
+---
+
+## Prescription status values
+
+| Status | Description |
+|--------|-------------|
+| `active` | Issued and not yet dispensed |
+| `partially_fulfilled` | Some lines have been partially dispensed |
+| `fulfilled` | All lines have been fully dispensed |
+| `expired` | Past the `expiration_date` and no longer valid |

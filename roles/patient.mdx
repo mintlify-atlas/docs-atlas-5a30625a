@@ -1,0 +1,82 @@
+---
+title: "Patient role: appointments, prescriptions, deliveries"
+description: "Patients book specialist appointments, receive QR-coded prescriptions, find nearby pharmacies on the Aura Map, and track medicine deliveries in real time."
+keywords: ["patient", "appointments", "prescriptions", "QR", "pharmacy map", "delivery", "medical history"]
+---
+
+Patients are the primary users of Oasis Liquido. From a single account you can schedule clinic appointments, receive tamper-evident QR prescriptions from your doctor, browse the Aura Pharmacy Map to find stock near you, place medicine delivery orders, and follow your driver on a live map — all without paperwork.
+
+## What patients can do
+
+<CardGroup cols={2}>
+  <Card title="Appointments" icon="calendar" href="/features/appointments">
+    Browse available specialists, pick a time slot at any partnered clinic, and manage upcoming or past visits.
+  </Card>
+  <Card title="Prescriptions" icon="file-medical" href="/features/prescriptions">
+    View your active prescriptions and their QR codes. Share the QR at any pharmacy for fast, verified dispensing.
+  </Card>
+  <Card title="Aura Pharmacy Map" icon="map-pin" href="/features/pharmacy-map">
+    Locate nearby pharmacies with live stock visibility. Filter by medicine availability and operating hours.
+  </Card>
+  <Card title="Delivery tracking" icon="truck" href="/features/delivery">
+    Order medicines for home delivery and follow your driver's GPS position in real time until the package arrives.
+  </Card>
+</CardGroup>
+
+## Booking an appointment
+
+Appointments link a patient to a specific doctor and clinic. When you create a booking the platform records the requested date and time alongside a default duration of 30 minutes, which the doctor can adjust.
+
+```
+AppointmentStatus flow:
+scheduled → confirmed → in_progress → completed
+                                    ↘ cancelled
+```
+
+Once confirmed, the appointment appears in your timeline and the assigned doctor's calendar.
+
+## QR prescriptions
+
+After a consultation the doctor issues a digital prescription. Each prescription contains one or more lines — one per medicine — and carries an expiration date. The platform generates a unique `qr_code` value that encodes the prescription identity.
+
+```
+PrescriptionStatus:
+active → partially_fulfilled → fulfilled
+       ↘ expired
+```
+
+Bring the QR code to any Oasis-linked pharmacy. The pharmacist scans it to verify authenticity and record how many units were dispensed (`quantity_fulfilled` per line).
+
+<Tip>
+  Your QR code is tied to your prescription ID and cannot be reused once all lines are fully fulfilled. Keep it in-app until dispensing is complete.
+</Tip>
+
+## Delivery tracking
+
+When a prescription is fulfilled with home delivery, a `DeliveryOrder` is created and progresses through the following states:
+
+| Status | Meaning |
+| --- | --- |
+| `pending` | Order placed, waiting for a driver |
+| `assigned` | Driver accepted the order |
+| `picked_up` | Driver collected the package from the pharmacy |
+| `in_transit` | Driver is en route to your address |
+| `delivered` | Order received |
+| `cancelled` | Order was cancelled before delivery |
+
+The driver's GPS coordinates (`current_lat`, `current_lng`) are broadcast in real time so you can follow the route on the map.
+
+## Medical history and patient profile
+
+Your patient profile stores health context that doctors see during consultations. You can update these fields from your profile settings.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `date_of_birth` | `string` (date) | Used to calculate age and dosage guidance |
+| `blood_type` | `string` | Optional; displayed during emergencies |
+| `allergies` | `string[]` | List of known allergens; highlighted on prescriptions |
+| `medical_notes` | `string` | Free-text notes visible to your treating doctor |
+
+<Note>
+  Allergies you register here are surfaced to doctors and pharmacists when they review your prescriptions, providing an extra safety check before dispensing.
+</Note>

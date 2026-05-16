@@ -1,0 +1,164 @@
+---
+title: "Delivery Orders API: assign drivers and track status"
+description: "Endpoints for Oasis Express delivery orders — list orders, assign a driver, update delivery status with GPS coordinates, and track delivery routes."
+---
+
+The Delivery Orders API is the backbone of the Oasis Express dispatch system. Orders are created automatically when a sale is processed with `is_delivery: true`. Pharmacy managers and dispatchers can then list pending orders, assign an available driver, and track the delivery through its status lifecycle. Drivers update their GPS position with each status transition, enabling real-time tracking.
+
+---
+
+## GET /api/v1/delivery-orders
+
+Return a paginated list of delivery orders. Results are filtered by the caller's role — drivers see only their own assigned orders, pharmacy managers see orders from their pharmacy, and admins see all.
+
+### Query parameters
+
+<ParamField query="status" type="string">
+  Filter by delivery status. One of: `pending`, `assigned`, `picked_up`, `in_transit`, `delivered`, `cancelled`.
+</ParamField>
+
+<ParamField query="pharmacy_id" type="string">
+  Filter by originating pharmacy UUID.
+</ParamField>
+
+<ParamField query="driver_id" type="string">
+  Filter by assigned driver UUID.
+</ParamField>
+
+<ParamField query="date_from" type="string">
+  ISO 8601 lower bound on `order_date`.
+</ParamField>
+
+<ParamField query="page" type="number" default="1">
+  Page number.
+</ParamField>
+
+<ParamField query="limit" type="number" default="20">
+  Results per page.
+</ParamField>
+
+### curl example
+
+```bash
+curl "http://localhost:8000/api/v1/delivery-orders?status=pending&pharmacy_id=pharm-uuid-001" \
+  --header "Authorization: Bearer <access_token>"
+```
+
+---
+
+## POST /api/v1/delivery-orders/:id/assign
+
+Assign a delivery driver to an order. The order must be in `pending` status. After assignment the status transitions to `assigned`.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  UUID of the delivery order.
+</ParamField>
+
+### Request body
+
+<ParamField body="driver_id" type="string" required>
+  UUID of the delivery driver to assign. The driver must have `is_available: true`.
+</ParamField>
+
+### curl example
+
+```bash
+curl --request POST http://localhost:8000/api/v1/delivery-orders/order-uuid-001/assign \
+  --header "Authorization: Bearer <access_token>" \
+  --header "Content-Type: application/json" \
+  --data '{"driver_id": "driver-uuid-001"}'
+```
+
+---
+
+## PATCH /api/v1/delivery-orders/:id/status
+
+Update the status of a delivery order. Drivers call this endpoint as they move through the delivery workflow. GPS coordinates are used to update the driver's recorded position.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  UUID of the delivery order.
+</ParamField>
+
+### Request body
+
+<ParamField body="status" type="string" required>
+  New delivery status. One of: `pending`, `assigned`, `picked_up`, `in_transit`, `delivered`, `cancelled`.
+</ParamField>
+
+<ParamField body="current_lat" type="number">
+  Driver's current latitude. Recommended when updating to `picked_up`, `in_transit`, or `delivered`.
+</ParamField>
+
+<ParamField body="current_lng" type="number">
+  Driver's current longitude. Recommended when updating to `picked_up`, `in_transit`, or `delivered`.
+</ParamField>
+
+### curl example
+
+```bash
+curl --request PATCH http://localhost:8000/api/v1/delivery-orders/order-uuid-001/status \
+  --header "Authorization: Bearer <access_token>" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "status": "in_transit",
+    "current_lat": 19.4300,
+    "current_lng": -99.1400
+  }'
+```
+
+---
+
+## Delivery status lifecycle
+
+| Status | Description |
+|--------|-------------|
+| `pending` | Order created, awaiting driver assignment |
+| `assigned` | A driver has been assigned |
+| `picked_up` | Driver has collected the order from the pharmacy |
+| `in_transit` | Order is on the way to the delivery address |
+| `delivered` | Order successfully delivered to the patient |
+| `cancelled` | Order was cancelled before delivery |
+
+---
+
+## DeliveryOrder key response fields
+
+<ResponseField name="id" type="string" required>
+  UUID of the delivery order.
+</ResponseField>
+
+<ResponseField name="pharmacy_id" type="string" required>
+  UUID of the originating pharmacy.
+</ResponseField>
+
+<ResponseField name="patient_id" type="string">
+  UUID of the receiving patient.
+</ResponseField>
+
+<ResponseField name="delivery_driver_id" type="string">
+  UUID of the assigned delivery driver. Null until assigned.
+</ResponseField>
+
+<ResponseField name="status" type="string" required>
+  Current delivery status.
+</ResponseField>
+
+<ResponseField name="pickup_address" type="string">
+  Street address of the pharmacy (pickup point).
+</ResponseField>
+
+<ResponseField name="delivery_address" type="string" required>
+  Street address of the delivery destination.
+</ResponseField>
+
+<ResponseField name="order_date" type="string" required>
+  ISO 8601 timestamp when the order was created.
+</ResponseField>
+
+<ResponseField name="delivered_at" type="string">
+  ISO 8601 timestamp when the order was delivered. Null until status is `delivered`.
+</ResponseField>

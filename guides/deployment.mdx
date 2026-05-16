@@ -1,0 +1,61 @@
+---
+title: "Deploy Oasis Liquido to production"
+description: "Build and run the Backend API and Frontend for production using Next.js standalone output and Bun as the runtime, on ports 8000 and 3000 respectively."
+---
+
+Both the Backend and Frontend are Next.js applications. Each produces a self-contained standalone bundle at `.next/standalone/server.js` when built. In production you start each bundle with Bun, passing `NODE_ENV=production`. The Backend API listens on port 8000 and the Frontend on port 3000. Both directories also include a `Caddyfile` if you want to place a reverse proxy in front of them.
+
+## Services at a glance
+
+| Service | Port | Start command |
+|---|---|---|
+| Backend API | 8000 | `NODE_ENV=production bun .next/standalone/server.js` |
+| Frontend | 3000 | `NODE_ENV=production bun .next/standalone/server.js` |
+
+## Build and deploy
+
+<Steps>
+  <Step title="Set environment variables">
+    At minimum the Backend requires `DATABASE_URL`. Set it in a `.env` file or export it before building:
+
+    ```bash
+    DATABASE_URL="file:./prisma/db/oasis.db"
+    ```
+  </Step>
+
+  <Step title="Build the Backend">
+    From the repository root:
+
+    ```bash
+    cd Backend && npm run build
+    ```
+
+    This runs `next build` and then copies the static assets and public directory into the standalone output folder.
+  </Step>
+
+  <Step title="Start the Backend">
+    ```bash
+    NODE_ENV=production bun .next/standalone/server.js
+    ```
+
+    The API is now available on port 8000.
+  </Step>
+
+  <Step title="Build the Frontend">
+    ```bash
+    cd Frontend && npm run build
+    ```
+  </Step>
+
+  <Step title="Start the Frontend">
+    ```bash
+    NODE_ENV=production bun .next/standalone/server.js
+    ```
+
+    The web app is now available on port 3000.
+  </Step>
+</Steps>
+
+<Note>Both the `Backend` and `Frontend` directories contain a `Caddyfile` for optional reverse proxy configuration. Use Caddy to add HTTPS, handle domain routing, or proxy both services behind a single hostname.</Note>
+
+<Tip>Use Bun as your runtime. Both apps ship a `bun.lock` lockfile, which means dependencies were resolved with Bun and the standalone server is tested against it. Running the server with `bun` instead of `node` is the recommended and tested path.</Tip>

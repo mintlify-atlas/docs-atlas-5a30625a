@@ -1,0 +1,127 @@
+{
+  "projectType": "saas",
+  "projectName": "Oasis Liquido",
+  "projectDescription": "A full-stack digital health platform for Nicaragua that connects patients with clinics, pharmacies, and delivery drivers for seamless appointment scheduling, digital prescriptions, and medicine delivery.",
+  "theme": "almond",
+  "primaryColor": "#94cb04",
+  "lightColor": "#545454",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "architecture"
+            ]
+          },
+          {
+            "group": "User Roles",
+            "pages": [
+              "roles/patient",
+              "roles/doctor",
+              "roles/pharmacist",
+              "roles/delivery-driver",
+              "roles/admin"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/appointments",
+              "features/prescriptions",
+              "features/pharmacy-map",
+              "features/delivery"
+            ]
+          },
+          {
+            "group": "Technical Guides",
+            "pages": [
+              "guides/authentication",
+              "guides/database",
+              "guides/deployment"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Authentication",
+            "pages": [
+              "api/auth/overview",
+              "api/auth/endpoints"
+            ]
+          },
+          {
+            "group": "Clinical",
+            "pages": [
+              "api/appointments",
+              "api/prescriptions",
+              "api/clinics"
+            ]
+          },
+          {
+            "group": "Pharmacy & Delivery",
+            "pages": [
+              "api/pharmacies",
+              "api/medicines",
+              "api/sales",
+              "api/delivery-orders"
+            ]
+          },
+          {
+            "group": "Administration",
+            "pages": [
+              "api/users",
+              "api/admin"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Smart appointment scheduling with specialist search across major Nicaragua hospitals",
+    "Digital QR-code prescriptions issued by doctors and fulfilled at pharmacies",
+    "Real-time pharmacy map (Aura Map) showing nearby pharmacies and live inventory",
+    "Oasis Express delivery with live driver tracking via MapLibre GL",
+    "Role-based access for patients, doctors, pharmacists, delivery drivers, and admins",
+    "Pharmaceutical e-commerce with inventory management (Kardex) and POS",
+    "In-app chat sessions between patients, doctors, pharmacies, and drivers",
+    "Audit logging, JWT authentication, and AES-256 data encryption"
+  ],
+  "publicApiSurface": [
+    "POST /api/v1/auth/register",
+    "POST /api/v1/auth/login",
+    "POST /api/v1/auth/refresh",
+    "POST /api/v1/auth/logout",
+    "POST /api/v1/auth/forgot-password",
+    "POST /api/v1/auth/reset-password",
+    "GET /api/v1/auth/me",
+    "GET /api/v1/appointments",
+    "POST /api/v1/appointments",
+    "GET /api/v1/appointments/:id",
+    "PATCH /api/v1/appointments/:id",
+    "GET /api/v1/prescriptions",
+    "POST /api/v1/prescriptions",
+    "GET /api/v1/prescriptions/:id",
+    "POST /api/v1/prescriptions/:id/fulfill",
+    "GET /api/v1/clinics",
+    "POST /api/v1/clinics",
+    "GET /api/v1/pharmacies",
+    "POST /api/v1/pharmacies",
+    "GET /api/v1/medicines",
+    "POST /api/v1/medicines",
+    "GET /api/v1/delivery-orders",
+    "POST /api/v1/delivery-orders/:id/assign",
+    "PATCH /api/v1/delivery-orders/:id/status",
+    "GET /api/v1/admin/stats",
+    "GET /api/v1/admin/audit-logs"
+  ]
+}

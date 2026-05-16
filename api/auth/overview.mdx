@@ -1,0 +1,53 @@
+---
+title: "API authentication: tokens, headers, and errors"
+description: "Oasis Liquido uses JWT bearer tokens for all API requests. Get your token via login or register, then pass it in the Authorization header."
+---
+
+All requests to the Oasis Liquido API must be authenticated using JSON Web Tokens (JWT). After a successful login or registration, the API returns an `access_token` that you include in every subsequent request. A `refresh_token` is also issued to obtain a new access token when the current one expires, without requiring the user to log in again.
+
+## Base URL
+
+The development base URL is:
+
+```
+http://localhost:8000/api/v1
+```
+
+All endpoint paths in this reference are relative to this base URL.
+
+## Authorization header
+
+Pass your access token in the `Authorization` header using the Bearer scheme:
+
+```
+Authorization: Bearer <access_token>
+```
+
+### Minimal curl example
+
+```bash
+curl http://localhost:8000/api/v1/auth/me \
+  --header "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+## Auth endpoint summary
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/auth/register` | Create a new user account |
+| `POST` | `/auth/login` | Authenticate and receive tokens |
+| `POST` | `/auth/refresh` | Exchange a refresh token for a new access token |
+| `POST` | `/auth/logout` | Invalidate the current session |
+| `GET` | `/auth/me` | Return the authenticated user's profile |
+
+## Common error responses
+
+| Status | Meaning | When it occurs |
+|--------|---------|----------------|
+| `401 Unauthorized` | Missing or invalid token | No `Authorization` header, or the token is expired or malformed |
+| `403 Forbidden` | Insufficient role | The authenticated user's role is not permitted for this endpoint |
+| `409 Conflict` | Resource already exists | Attempting to register an email address that is already in use |
+
+<Note>
+The `refresh_token` is set automatically as an **httpOnly cookie** (`refresh_token`) by the server on login and register — it is not returned in the JSON response body. Your HTTP client must send cookies to use the refresh endpoint. The `access_token` is returned in the response body and should be stored in memory for use as the Bearer token.
+</Note>

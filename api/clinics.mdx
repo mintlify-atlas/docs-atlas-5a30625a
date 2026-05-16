@@ -1,0 +1,153 @@
+---
+title: "Clinics API: list and manage medical facilities"
+description: "Endpoints to list, create, and update clinic records. Clinics are associated with doctors and used for appointment and prescription scoping."
+---
+
+Clinics are the physical locations where doctors see patients. Every appointment and prescription is scoped to a clinic, making clinics a foundational resource in Oasis Liquido. The list endpoint supports proximity search via latitude and longitude, returning a `distance_in_meters` field so clients can sort by nearest location.
+
+---
+
+## GET /api/v1/clinics
+
+Return a list of active clinics. Pass `lat` and `lng` to enable proximity sorting; the response will include `distance_in_meters` for each clinic.
+
+### Query parameters
+
+<ParamField query="lat" type="number">
+  Latitude of the user's current position for proximity search.
+</ParamField>
+
+<ParamField query="lng" type="number">
+  Longitude of the user's current position for proximity search.
+</ParamField>
+
+<ParamField query="page" type="number" default="1">
+  Page number.
+</ParamField>
+
+<ParamField query="limit" type="number" default="20">
+  Results per page.
+</ParamField>
+
+### curl example
+
+```bash
+curl "http://localhost:8000/api/v1/clinics?lat=19.4326&lng=-99.1332" \
+  --header "Authorization: Bearer <access_token>"
+```
+
+---
+
+## POST /api/v1/clinics
+
+Create a new clinic record. Requires the `admin` role.
+
+### Request body
+
+<ParamField body="name" type="string" required>
+  The clinic's display name.
+</ParamField>
+
+<ParamField body="address" type="string" required>
+  Full street address of the clinic.
+</ParamField>
+
+<ParamField body="latitude" type="number" required>
+  Latitude coordinate (WGS 84).
+</ParamField>
+
+<ParamField body="longitude" type="number" required>
+  Longitude coordinate (WGS 84).
+</ParamField>
+
+<ParamField body="phone" type="string">
+  Optional contact phone number.
+</ParamField>
+
+### curl example
+
+```bash
+curl --request POST http://localhost:8000/api/v1/clinics \
+  --header "Authorization: Bearer <access_token>" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "name": "Clínica Central Norte",
+    "address": "Av. Insurgentes Sur 1234, CDMX",
+    "latitude": 19.4326,
+    "longitude": -99.1332,
+    "phone": "+52 55 9876 5432"
+  }'
+```
+
+---
+
+## GET /api/v1/clinics/:id
+
+Retrieve a single clinic by its UUID. The response includes an array of the clinic's associated doctors in the `doctors` field.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  UUID of the clinic.
+</ParamField>
+
+### curl example
+
+```bash
+curl http://localhost:8000/api/v1/clinics/clinic-uuid-001 \
+  --header "Authorization: Bearer <access_token>"
+```
+
+---
+
+## Clinic response fields
+
+<ResponseField name="id" type="string" required>
+  UUID of the clinic.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Clinic display name.
+</ResponseField>
+
+<ResponseField name="address" type="string" required>
+  Full street address.
+</ResponseField>
+
+<ResponseField name="latitude" type="number" required>
+  Latitude coordinate.
+</ResponseField>
+
+<ResponseField name="longitude" type="number" required>
+  Longitude coordinate.
+</ResponseField>
+
+<ResponseField name="phone" type="string">
+  Contact phone number.
+</ResponseField>
+
+<ResponseField name="is_active" type="boolean" required>
+  Whether the clinic is currently active and accepting appointments.
+</ResponseField>
+
+<ResponseField name="distance_in_meters" type="number">
+  Distance from the requested `lat`/`lng` coordinates. Only present when proximity parameters are supplied.
+</ResponseField>
+
+<ResponseField name="doctors" type="object[]">
+  Array of doctor profiles associated with this clinic. Only present on the single-clinic endpoint.
+  <Expandable title="doctor properties">
+    <ResponseField name="user_id" type="string">UUID of the doctor.</ResponseField>
+    <ResponseField name="clinic_id" type="string">UUID of this clinic.</ResponseField>
+    <ResponseField name="specialty" type="string">Medical specialty.</ResponseField>
+    <ResponseField name="license_number" type="string">Professional license number.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="created_at" type="string" required>
+  ISO 8601 creation timestamp.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string" required>
+  ISO 8601 last-updated timestamp.
+</ResponseField>

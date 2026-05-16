@@ -1,0 +1,158 @@
+---
+title: "Pharmacies API: locate and manage pharmacy records"
+description: "List pharmacies by proximity with live inventory, fetch a single pharmacy's stock, or create new records. Powers the Aura Pharmacy Map feature."
+---
+
+The Pharmacies API exposes the network of pharmacies registered on the Oasis Liquido platform. It powers the Aura Pharmacy Map feature, which shows users nearby locations with available medicines. Proximity search returns a `distance_in_meters` field so clients can sort or filter by distance. The single-pharmacy endpoint also returns live inventory via the `available_medicines` array.
+
+---
+
+## GET /api/v1/pharmacies
+
+Return a list of active pharmacies. Pass `lat` and `lng` to enable proximity ordering; `distance_in_meters` will be included in each result.
+
+### Query parameters
+
+<ParamField query="lat" type="number">
+  Latitude of the user's position for proximity search.
+</ParamField>
+
+<ParamField query="lng" type="number">
+  Longitude of the user's position for proximity search.
+</ParamField>
+
+<ParamField query="page" type="number" default="1">
+  Page number.
+</ParamField>
+
+<ParamField query="limit" type="number" default="20">
+  Results per page.
+</ParamField>
+
+### curl example
+
+```bash
+curl "http://localhost:8000/api/v1/pharmacies?lat=19.4326&lng=-99.1332" \
+  --header "Authorization: Bearer <access_token>"
+```
+
+---
+
+## GET /api/v1/pharmacies/:id
+
+Retrieve a single pharmacy by UUID, including its current medicine inventory in the `available_medicines` array.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  UUID of the pharmacy.
+</ParamField>
+
+### curl example
+
+```bash
+curl http://localhost:8000/api/v1/pharmacies/pharm-uuid-001 \
+  --header "Authorization: Bearer <access_token>"
+```
+
+---
+
+## POST /api/v1/pharmacies
+
+Create a new pharmacy record. Requires the `admin` role.
+
+### Request body
+
+<ParamField body="name" type="string" required>
+  The pharmacy's display name.
+</ParamField>
+
+<ParamField body="address" type="string" required>
+  Full street address.
+</ParamField>
+
+<ParamField body="latitude" type="number" required>
+  Latitude coordinate (WGS 84).
+</ParamField>
+
+<ParamField body="longitude" type="number" required>
+  Longitude coordinate (WGS 84).
+</ParamField>
+
+<ParamField body="phone" type="string">
+  Optional contact phone number.
+</ParamField>
+
+### curl example
+
+```bash
+curl --request POST http://localhost:8000/api/v1/pharmacies \
+  --header "Authorization: Bearer <access_token>" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "name": "Farmacia Oasis Express Norte",
+    "address": "Calle Reforma 456, CDMX",
+    "latitude": 19.4400,
+    "longitude": -99.1500,
+    "phone": "+52 55 1111 2222"
+  }'
+```
+
+---
+
+## Pharmacy response fields
+
+<ResponseField name="id" type="string" required>
+  UUID of the pharmacy.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Pharmacy display name.
+</ResponseField>
+
+<ResponseField name="address" type="string" required>
+  Full street address.
+</ResponseField>
+
+<ResponseField name="latitude" type="number" required>
+  Latitude coordinate.
+</ResponseField>
+
+<ResponseField name="longitude" type="number" required>
+  Longitude coordinate.
+</ResponseField>
+
+<ResponseField name="phone" type="string">
+  Contact phone number.
+</ResponseField>
+
+<ResponseField name="is_active" type="boolean" required>
+  Whether the pharmacy is currently operational.
+</ResponseField>
+
+<ResponseField name="distance_in_meters" type="number">
+  Distance from the supplied `lat`/`lng` coordinates. Only present when proximity parameters are included in the request.
+</ResponseField>
+
+<ResponseField name="available_medicines" type="object[]">
+  Real-time inventory snapshot. Only present on the single-pharmacy endpoint.
+  <Expandable title="AvailableMedicine properties">
+    <ResponseField name="medicine_id" type="string" required>
+      UUID of the medicine.
+    </ResponseField>
+    <ResponseField name="stock" type="number" required>
+      Current units in stock.
+    </ResponseField>
+    <ResponseField name="price" type="number" required>
+      Unit price in the local currency.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="created_at" type="string" required>
+  ISO 8601 creation timestamp.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string" required>
+  ISO 8601 last-updated timestamp.
+</ResponseField>

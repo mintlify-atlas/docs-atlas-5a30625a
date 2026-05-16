@@ -1,0 +1,164 @@
+---
+title: "Admin API: platform stats and audit log access"
+description: "Admin-only endpoints for viewing platform-wide statistics and the immutable audit log. All endpoints require the admin role via Bearer token."
+---
+
+The Admin API provides a read-only view into the operational health of the entire Oasis Liquido platform. The stats endpoint aggregates counts and breakdowns across all resources in real time. The audit log endpoint exposes a chronological, immutable record of every significant action taken by any user, which is essential for compliance and incident investigation.
+
+<Warning>
+All endpoints in this section require the `admin` role. Requests from users with any other role will be rejected with `403 Forbidden`, even if the Bearer token is otherwise valid. Ensure the JWT's `role` claim is `admin` before calling these endpoints.
+</Warning>
+
+---
+
+## GET /api/v1/admin/stats
+
+Return a snapshot of platform-wide statistics. Optionally scope results by clinic, pharmacy, or date range.
+
+### Query parameters
+
+<ParamField query="clinic_id" type="string">
+  Scope statistics to a specific clinic UUID.
+</ParamField>
+
+<ParamField query="pharmacy_id" type="string">
+  Scope statistics to a specific pharmacy UUID.
+</ParamField>
+
+<ParamField query="date_from" type="string">
+  ISO 8601 lower bound for the reporting period.
+</ParamField>
+
+<ParamField query="date_to" type="string">
+  ISO 8601 upper bound for the reporting period.
+</ParamField>
+
+### curl example
+
+```bash
+curl "http://localhost:8000/api/v1/admin/stats?date_from=2026-01-01&date_to=2026-05-31" \
+  --header "Authorization: Bearer <access_token>"
+```
+
+### AdminStats response fields
+
+<ResponseField name="total_clinics" type="number" required>
+  Total number of clinic records.
+</ResponseField>
+
+<ResponseField name="total_pharmacies" type="number" required>
+  Total number of pharmacy records.
+</ResponseField>
+
+<ResponseField name="total_doctors" type="number" required>
+  Total number of users with the `doctor` role.
+</ResponseField>
+
+<ResponseField name="total_patients" type="number" required>
+  Total number of users with the `patient` role.
+</ResponseField>
+
+<ResponseField name="total_appointments" type="number" required>
+  Total number of appointment records.
+</ResponseField>
+
+<ResponseField name="total_prescriptions" type="number" required>
+  Total number of prescription records.
+</ResponseField>
+
+<ResponseField name="total_sales" type="number" required>
+  Total number of sale transactions.
+</ResponseField>
+
+<ResponseField name="total_delivery_orders" type="number" required>
+  Total number of delivery orders.
+</ResponseField>
+
+<ResponseField name="monthly_revenue" type="number" required>
+  Aggregate revenue for the current calendar month.
+</ResponseField>
+
+<ResponseField name="appointments_by_status" type="object" required>
+  Count of appointments grouped by status. Keys: `scheduled`, `confirmed`, `in_progress`, `completed`, `cancelled`.
+</ResponseField>
+
+<ResponseField name="prescriptions_by_status" type="object" required>
+  Count of prescriptions grouped by status. Keys: `active`, `partially_fulfilled`, `fulfilled`, `expired`.
+</ResponseField>
+
+<ResponseField name="deliveries_by_status" type="object" required>
+  Count of delivery orders grouped by status. Keys: `pending`, `assigned`, `picked_up`, `in_transit`, `delivered`, `cancelled`.
+</ResponseField>
+
+---
+
+## GET /api/v1/admin/audit-logs
+
+Return a paginated list of audit log entries. Entries are immutable and sorted in descending chronological order. Use the filter parameters to narrow results for a specific user, action type, or resource.
+
+### Query parameters
+
+<ParamField query="user_id" type="string">
+  Filter by the UUID of the user who performed the action.
+</ParamField>
+
+<ParamField query="action" type="string">
+  Filter by action name, e.g. `"CREATE_APPOINTMENT"` or `"FULFILL_PRESCRIPTION"`.
+</ParamField>
+
+<ParamField query="resource_type" type="string">
+  Filter by the type of resource affected, e.g. `"Appointment"`, `"Prescription"`, `"DeliveryOrder"`.
+</ParamField>
+
+<ParamField query="date_from" type="string">
+  ISO 8601 lower bound on `created_at`.
+</ParamField>
+
+<ParamField query="page" type="number" default="1">
+  Page number.
+</ParamField>
+
+<ParamField query="limit" type="number" default="20">
+  Results per page.
+</ParamField>
+
+### curl example
+
+```bash
+curl "http://localhost:8000/api/v1/admin/audit-logs?resource_type=Prescription&page=1&limit=50" \
+  --header "Authorization: Bearer <access_token>"
+```
+
+### AuditLog response fields
+
+<ResponseField name="id" type="string" required>
+  UUID of the audit log entry.
+</ResponseField>
+
+<ResponseField name="user_id" type="string" required>
+  UUID of the user who performed the action.
+</ResponseField>
+
+<ResponseField name="user_name" type="string" required>
+  Display name of the user at the time of the action.
+</ResponseField>
+
+<ResponseField name="action" type="string" required>
+  Name of the action performed, e.g. `"CREATE_PRESCRIPTION"`.
+</ResponseField>
+
+<ResponseField name="resource_type" type="string" required>
+  Type of the resource affected, e.g. `"Prescription"`.
+</ResponseField>
+
+<ResponseField name="resource_id" type="string" required>
+  UUID of the specific resource that was affected.
+</ResponseField>
+
+<ResponseField name="details" type="string">
+  Optional JSON string or human-readable description with additional context about the action.
+</ResponseField>
+
+<ResponseField name="created_at" type="string" required>
+  ISO 8601 timestamp of when the action occurred.
+</ResponseField>

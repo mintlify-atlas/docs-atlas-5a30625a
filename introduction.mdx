@@ -1,0 +1,64 @@
+---
+title: "Oasis Liquido: Digital Health for Nicaragua"
+description: "Oasis Liquido unifies patients, doctors, pharmacies, and drivers for appointments, QR prescriptions, and home medicine delivery in Nicaragua."
+---
+
+Oasis Liquido is a full-stack digital health platform built for Nicaragua. It bridges the gap between patients, medical specialists, pharmacies, and delivery logistics — all in one seamless experience. Whether you're booking a consultation at Hospital Vivian Pellas, receiving a QR-coded prescription from your doctor, or tracking your medicine delivery in real time, Oasis Liquido puts your health in your hands.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Set up the platform and make your first API call in minutes
+  </Card>
+  <Card title="Architecture" icon="layer-group" href="/architecture">
+    Understand the frontend, backend, and data model structure
+  </Card>
+  <Card title="User Roles" icon="users" href="/roles/patient">
+    Explore what each role — patient, doctor, pharmacist, and more — can do
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/auth/overview">
+    Full REST API reference with request/response schemas
+  </Card>
+</CardGroup>
+
+## What Oasis Liquido does
+
+The platform supports five distinct user roles operating across an integrated health network:
+
+- **Patients** book specialist appointments, receive digital prescriptions, purchase medicines, and track deliveries
+- **Doctors** manage their consultation schedules, write QR-coded digital prescriptions, and review patient medical histories
+- **Pharmacists** operate inventory (Kardex), fulfill prescriptions via QR scan, and process sales through an integrated POS
+- **Delivery drivers** pick up pharmacy orders and update delivery status with real-time geolocation
+- **Administrators** oversee the entire system — auditing actions, managing clinics and pharmacies, and reviewing platform-wide statistics
+
+## Core platform features
+
+<CardGroup cols={2}>
+  <Card title="Smart Appointments" icon="calendar-check" href="/features/appointments">
+    Find and book specialists across major Nicaragua hospitals with automated conflict detection
+  </Card>
+  <Card title="Digital Prescriptions" icon="file-medical" href="/features/prescriptions">
+    Doctors issue QR-coded prescriptions that pharmacists can scan and fulfill securely
+  </Card>
+  <Card title="Aura Pharmacy Map" icon="map-location-dot" href="/features/pharmacy-map">
+    Locate nearby pharmacies with live inventory visibility powered by MapLibre GL
+  </Card>
+  <Card title="Oasis Express Delivery" icon="truck-fast" href="/features/delivery">
+    Order medicines for home delivery and track your driver on a live map
+  </Card>
+</CardGroup>
+
+## Technology stack
+
+Oasis Liquido is built on a production-grade Node.js stack:
+
+| Layer | Technology |
+|---|---|
+| Frontend | Next.js 15, Tailwind CSS v4, Zustand, MapLibre GL |
+| Backend | Next.js API Routes, Prisma ORM, SQLite |
+| Auth | JWT (access + refresh tokens), bcrypt password hashing |
+| Maps | MapLibre GL + OpenFreeMap for Nicaragua geolocation |
+| PDF / QR | pdfkit, jspdf, qrcode.react for prescription documents |
+
+<Note>
+Oasis Liquido was built as the final version of the OASIS HACKATHON project, designed specifically for the Nicaraguan healthcare market.
+</Note>

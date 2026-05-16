@@ -1,0 +1,93 @@
+---
+title: "Administrator role: oversight and audit controls"
+description: "Administrators monitor platform-wide statistics, manage clinics, pharmacies, and users, and review the immutable audit log for every critical action."
+keywords: ["admin", "administrator", "audit log", "stats", "clinics", "pharmacies", "users", "platform oversight"]
+---
+
+Administrators have cross-cutting visibility into every part of Oasis Liquido. You are responsible for provisioning clinics and pharmacies, onboarding and managing user accounts across all roles, and monitoring platform health through real-time statistics and an immutable audit trail.
+
+## What administrators can do
+
+- View platform-wide `AdminStats` covering all entities and revenue
+- Create, update, and deactivate clinics and pharmacies
+- Manage user accounts — create users, assign roles, and toggle `is_active`
+- Assign doctors to clinics and pharmacists to pharmacies
+- Review the audit log to investigate any action taken by any user
+
+<CardGroup cols={2}>
+  <Card title="Clinics API" icon="hospital" href="/api/clinics">
+    Create and configure clinic locations, assign doctors, and control active status.
+  </Card>
+  <Card title="Pharmacies API" icon="pills" href="/api/pharmacies">
+    Provision pharmacy locations, assign managers, and set delivery fee parameters.
+  </Card>
+  <Card title="Users API" icon="users" href="/api/users">
+    Onboard users, assign roles, and deactivate accounts when needed.
+  </Card>
+  <Card title="Admin API" icon="shield-check" href="/api/admin">
+    Review the full immutable history of every critical action on the platform.
+  </Card>
+</CardGroup>
+
+## Platform statistics
+
+The `AdminStats` object is returned by `GET /api/v1/admin/stats` and provides a real-time snapshot of the entire platform.
+
+| Field | Description |
+| --- | --- |
+| `total_clinics` | Total clinic locations registered |
+| `total_pharmacies` | Total pharmacy locations registered |
+| `total_doctors` | Registered doctor accounts |
+| `total_patients` | Registered patient accounts |
+| `total_appointments` | Appointments created across all time |
+| `total_prescriptions` | Prescriptions issued across all time |
+| `total_sales` | Completed pharmacy sales |
+| `total_delivery_orders` | Delivery orders created |
+| `monthly_revenue` | Aggregate sales revenue for the current calendar month |
+
+Additional breakdown fields provide per-status counts for appointments (`appointments_by_status`), prescriptions (`prescriptions_by_status`), and deliveries (`deliveries_by_status`), as well as `recent_sales` for a short-term activity indicator.
+
+## Managing clinics and pharmacies
+
+Administrators are the only role that can create or deactivate clinic and pharmacy records. Deactivation (`is_active: false`) prevents new appointments and sales from being booked at that location without deleting historical data.
+
+```typescript
+// Create a clinic
+POST /api/v1/clinics
+{
+  name: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  phone?: string;
+}
+```
+
+Once a clinic is created, assign doctors to it by updating their `DoctorProfile.clinic_id`. Pharmacies follow the same pattern via `PharmacyManagerProfile.pharmacy_id`.
+
+## Audit log
+
+Every significant action on the platform — creating prescriptions, fulfilling orders, modifying inventory, changing user roles — is recorded as an `AuditLog` entry. Entries are append-only and cannot be modified or deleted.
+
+| Field | Description |
+| --- | --- |
+| `user_id` | The user who performed the action |
+| `user_name` | Display name at the time of the action |
+| `action` | Verb describing the action (e.g., `"CREATE"`, `"UPDATE"`, `"DELETE"`) |
+| `entity_type` | The resource type affected (e.g., `"Prescription"`, `"User"`) |
+| `entity_id` | ID of the specific record affected |
+| `details` | Free-text JSON snapshot of the change |
+| `ip_address` | Client IP address for the request |
+| `created_at` | Timestamp of the action |
+
+```typescript
+GET /api/v1/admin/audit-logs?page=1&limit=50
+```
+
+<Note>
+  The audit log is paginated. For compliance investigations, filter by `entity_type` and `entity_id` to trace the full lifecycle of a specific record.
+</Note>
+
+<Warning>
+  Administrators have broad write access across all platform entities. Role assignments should follow the principle of least privilege — grant admin access only to personnel who require it for their responsibilities.
+</Warning>

@@ -1,0 +1,186 @@
+---
+title: "Medicines API: catalog and inventory management"
+description: "Query the medicine catalog, add new medicines, and manage per-pharmacy inventory — adjust stock levels and retrieve Kardex movement history."
+---
+
+The Medicines API manages the platform-wide medicine catalog and per-pharmacy inventory. Catalog records describe a medicine's properties — name, dosage form, active ingredient, and whether a prescription is required. Inventory endpoints are scoped to individual pharmacies and allow stock and price adjustments, which are reflected immediately in the Aura Pharmacy Map.
+
+---
+
+## GET /api/v1/medicines
+
+Return the full medicine catalog. Supports a name search to narrow results.
+
+### Query parameters
+
+<ParamField query="name" type="string">
+  Partial or full medicine name to search. Case-insensitive.
+</ParamField>
+
+<ParamField query="page" type="number" default="1">
+  Page number.
+</ParamField>
+
+<ParamField query="limit" type="number" default="20">
+  Results per page.
+</ParamField>
+
+### curl example
+
+```bash
+curl "http://localhost:8000/api/v1/medicines?name=amoxicillin" \
+  --header "Authorization: Bearer <access_token>"
+```
+
+---
+
+## POST /api/v1/medicines
+
+Add a new medicine to the catalog. Requires the `admin` role.
+
+### Request body
+
+<ParamField body="name" type="string" required>
+  The medicine's commercial or generic name.
+</ParamField>
+
+<ParamField body="description" type="string">
+  Optional description of the medicine's purpose or composition.
+</ParamField>
+
+<ParamField body="dosage_form" type="string">
+  Physical form of the medicine. One of: `tablet`, `syrup`, `injection`, `capsule`, `cream`, `drops`, `inhaler`.
+</ParamField>
+
+<ParamField body="active_ingredient" type="string">
+  Primary active pharmaceutical ingredient.
+</ParamField>
+
+<ParamField body="strength" type="string">
+  Concentration or strength, e.g. `"500mg"` or `"10mg/ml"`.
+</ParamField>
+
+<ParamField body="requires_prescription" type="boolean" default="false">
+  When `true`, pharmacies require a valid prescription before dispensing.
+</ParamField>
+
+<ParamField body="barcode" type="string">
+  Optional barcode or SKU for scanning at the counter.
+</ParamField>
+
+### curl example
+
+```bash
+curl --request POST http://localhost:8000/api/v1/medicines \
+  --header "Authorization: Bearer <access_token>" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "name": "Amoxicillin",
+    "description": "Broad-spectrum penicillin antibiotic",
+    "dosage_form": "capsule",
+    "active_ingredient": "Amoxicillin trihydrate",
+    "strength": "500mg",
+    "requires_prescription": true
+  }'
+```
+
+---
+
+## GET /api/v1/pharmacies/:id/inventory
+
+Return the full inventory list for a specific pharmacy. Each item includes the medicine details, current stock, and unit price.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  UUID of the pharmacy.
+</ParamField>
+
+### curl example
+
+```bash
+curl http://localhost:8000/api/v1/pharmacies/pharm-uuid-001/inventory \
+  --header "Authorization: Bearer <access_token>"
+```
+
+---
+
+## POST /api/v1/pharmacies/:id/inventory/adjust
+
+Adjust the stock level (and optionally the price) of a medicine in a specific pharmacy's inventory. Use a positive `quantity_change` to add stock and a negative value to remove it.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  UUID of the pharmacy whose inventory is being adjusted.
+</ParamField>
+
+### Request body
+
+<ParamField body="medicine_id" type="string" required>
+  UUID of the medicine to adjust.
+</ParamField>
+
+<ParamField body="quantity_change" type="number" required>
+  Units to add (positive) or remove (negative) from current stock.
+</ParamField>
+
+<ParamField body="price" type="number">
+  New unit price. Omit to keep the existing price.
+</ParamField>
+
+### curl example
+
+```bash
+curl --request POST http://localhost:8000/api/v1/pharmacies/pharm-uuid-001/inventory/adjust \
+  --header "Authorization: Bearer <access_token>" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "medicine_id": "med-uuid-001",
+    "quantity_change": 100,
+    "price": 12.50
+  }'
+```
+
+---
+
+## GET /api/v1/pharmacies/:id/inventory/movements
+
+Return the inventory movement history (Kardex) for a specific pharmacy. Each entry records a stock change with its type, quantity, and timestamp.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  UUID of the pharmacy.
+</ParamField>
+
+### curl example
+
+```bash
+curl http://localhost:8000/api/v1/pharmacies/pharm-uuid-001/inventory/movements \
+  --header "Authorization: Bearer <access_token>"
+```
+
+### Movement type values
+
+| Type | Description |
+|------|-------------|
+| `restock` | Stock added during a reorder or supplier delivery |
+| `sale` | Units deducted when a sale is processed |
+| `adjustment` | Manual quantity correction by a pharmacy manager |
+| `in` | Generic inbound stock movement |
+| `out` | Generic outbound stock movement |
+
+---
+
+## Dosage form values
+
+| Value | Description |
+|-------|-------------|
+| `tablet` | Solid oral tablet |
+| `syrup` | Liquid oral suspension |
+| `injection` | Injectable solution or powder |
+| `capsule` | Hard or soft gelatin capsule |
+| `cream` | Topical cream or ointment |
+| `drops` | Ophthalmic, otic, or nasal drops |
+| `inhaler` | Pressurized metered-dose or dry-powder inhaler |

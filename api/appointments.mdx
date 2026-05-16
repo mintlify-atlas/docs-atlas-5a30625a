@@ -1,0 +1,193 @@
+---
+title: "Appointments API: schedule and manage consultations"
+description: "REST endpoints for booking and managing appointments. Results are role-filtered — patients see their own, doctors see theirs, admins see all."
+---
+
+The Appointments API lets patients book consultations with doctors, and lets clinic staff manage the lifecycle of those consultations. Listing results are automatically filtered by the authenticated user's role — patients see only their own appointments, doctors see only theirs, and admins see all.
+
+---
+
+## GET /api/v1/appointments
+
+Return a paginated list of appointments. Results are filtered server-side based on the caller's role. Additional filters can be applied via query parameters.
+
+### Query parameters
+
+<ParamField query="patient_id" type="string">
+  Filter by patient UUID.
+</ParamField>
+
+<ParamField query="doctor_id" type="string">
+  Filter by doctor UUID.
+</ParamField>
+
+<ParamField query="clinic_id" type="string">
+  Filter by clinic UUID.
+</ParamField>
+
+<ParamField query="status" type="string">
+  Filter by appointment status. One of: `scheduled`, `confirmed`, `in_progress`, `completed`, `cancelled`.
+</ParamField>
+
+<ParamField query="date_from" type="string">
+  ISO 8601 lower bound for `date_time` (inclusive).
+</ParamField>
+
+<ParamField query="date_to" type="string">
+  ISO 8601 upper bound for `date_time` (inclusive).
+</ParamField>
+
+<ParamField query="page" type="number" default="1">
+  Page number for pagination.
+</ParamField>
+
+<ParamField query="limit" type="number" default="20">
+  Number of results per page.
+</ParamField>
+
+### curl example
+
+```bash
+curl "http://localhost:8000/api/v1/appointments?status=scheduled&page=1&limit=20" \
+  --header "Authorization: Bearer <access_token>"
+```
+
+---
+
+## POST /api/v1/appointments
+
+Create a new appointment. Only users with the `patient` role can call this endpoint.
+
+### Request body
+
+<ParamField body="doctor_id" type="string" required>
+  UUID of the doctor to book with.
+</ParamField>
+
+<ParamField body="clinic_id" type="string" required>
+  UUID of the clinic where the appointment takes place.
+</ParamField>
+
+<ParamField body="date_time" type="string" required>
+  ISO 8601 datetime for the appointment start, e.g. `2026-06-15T10:00:00Z`.
+</ParamField>
+
+<ParamField body="duration_minutes" type="number" default="30">
+  Duration of the appointment in minutes.
+</ParamField>
+
+### curl example
+
+```bash
+curl --request POST http://localhost:8000/api/v1/appointments \
+  --header "Authorization: Bearer <access_token>" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "doctor_id": "dr-uuid-001",
+    "clinic_id": "clinic-uuid-001",
+    "date_time": "2026-06-15T10:00:00Z",
+    "duration_minutes": 30
+  }'
+```
+
+---
+
+## GET /api/v1/appointments/:id
+
+Retrieve a single appointment by its UUID. The response includes expanded `patient`, `doctor`, and `clinic` objects.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  UUID of the appointment.
+</ParamField>
+
+### curl example
+
+```bash
+curl http://localhost:8000/api/v1/appointments/appt-uuid-001 \
+  --header "Authorization: Bearer <access_token>"
+```
+
+---
+
+## PATCH /api/v1/appointments/:id
+
+Update the status of an existing appointment. Clinic staff and doctors use this to progress an appointment through its lifecycle.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  UUID of the appointment to update.
+</ParamField>
+
+### Request body
+
+<ParamField body="status" type="string" required>
+  New status value. Must be one of: `scheduled`, `confirmed`, `in_progress`, `completed`, `cancelled`.
+</ParamField>
+
+### curl example
+
+```bash
+curl --request PATCH http://localhost:8000/api/v1/appointments/appt-uuid-001 \
+  --header "Authorization: Bearer <access_token>" \
+  --header "Content-Type: application/json" \
+  --data '{"status": "confirmed"}'
+```
+
+---
+
+## Appointment status values
+
+| Status | Description |
+|--------|-------------|
+| `scheduled` | Appointment created, awaiting confirmation |
+| `confirmed` | Confirmed by clinic staff or doctor |
+| `in_progress` | The consultation is currently underway |
+| `completed` | The consultation has finished |
+| `cancelled` | The appointment was cancelled |
+
+---
+
+## Response fields
+
+<ResponseField name="id" type="string" required>
+  UUID of the appointment.
+</ResponseField>
+
+<ResponseField name="patient_id" type="string" required>
+  UUID of the patient.
+</ResponseField>
+
+<ResponseField name="doctor_id" type="string" required>
+  UUID of the doctor.
+</ResponseField>
+
+<ResponseField name="clinic_id" type="string" required>
+  UUID of the clinic.
+</ResponseField>
+
+<ResponseField name="date_time" type="string" required>
+  ISO 8601 datetime of the appointment.
+</ResponseField>
+
+<ResponseField name="duration_minutes" type="number" required>
+  Duration in minutes.
+</ResponseField>
+
+<ResponseField name="status" type="string" required>
+  Current appointment status.
+</ResponseField>
+
+<ResponseField name="notes" type="string">
+  Optional free-text notes.
+</ResponseField>
+
+<ResponseField name="created_at" type="string" required>
+  ISO 8601 creation timestamp.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string" required>
+  ISO 8601 last-updated timestamp.
+</ResponseField>

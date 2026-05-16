@@ -1,0 +1,187 @@
+---
+title: "Auth API endpoints: register, login, and refresh"
+description: "Full reference for Oasis Liquido's auth endpoints — register a new user, log in for tokens, refresh an expired access token, and log out."
+---
+
+Oasis Liquido's authentication endpoints handle the full identity lifecycle: account creation, credential verification, token renewal, and session termination. All tokens are JWTs signed with HS256. The access token has a short expiry; use the refresh token to obtain a new one without re-prompting the user.
+
+---
+
+## POST /api/v1/auth/register
+
+Create a new user account. On success, returns the created user object and an `access_token` in the response body. The `refresh_token` is set as an httpOnly cookie — it is not in the JSON response.
+
+### Request body
+
+<ParamField body="email" type="string" required>
+  A valid, unique email address. Used for login and account recovery.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The user's plaintext password. Stored as a bcrypt hash.
+</ParamField>
+
+<ParamField body="name" type="string" required>
+  The user's full display name.
+</ParamField>
+
+<ParamField body="phone" type="string">
+  Optional contact phone number.
+</ParamField>
+
+<ParamField body="role" type="string">
+  The user's role. Accepted values: `admin`, `doctor`, `receptionist`, `patient`, `pharmacy_manager`, `delivery_driver`. Defaults to `patient` if omitted.
+</ParamField>
+
+### curl example
+
+```bash
+curl --request POST http://localhost:8000/api/v1/auth/register \
+  --header "Content-Type: application/json" \
+  --data '{
+    "email": "ana@example.com",
+    "password": "s3cur3pass",
+    "name": "Ana García",
+    "phone": "+52 55 1234 5678",
+    "role": "patient"
+  }'
+```
+
+---
+
+## POST /api/v1/auth/login
+
+Authenticate with email and password. Returns an `access_token` in the response body. The `refresh_token` is set as an httpOnly cookie named `refresh_token` — it is not in the JSON response.
+
+### Request body
+
+<ParamField body="email" type="string" required>
+  The registered email address.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  The account password.
+</ParamField>
+
+### curl example
+
+```bash
+curl --request POST http://localhost:8000/api/v1/auth/login \
+  --header "Content-Type: application/json" \
+  --data '{
+    "email": "ana@example.com",
+    "password": "s3cur3pass"
+  }'
+```
+
+---
+
+## POST /api/v1/auth/refresh
+
+Exchange a valid refresh token for a new `access_token` and `refresh_token` pair. The server reads the refresh token from the `refresh_token` **httpOnly cookie** set during login or register. As a fallback, you may also pass it in the request body.
+
+### Request body (optional fallback)
+
+<ParamField body="refresh_token" type="string">
+  The refresh token as a fallback if the httpOnly cookie is not available. In browser environments, the cookie is sent automatically.
+</ParamField>
+
+### curl example (cookie-based)
+
+```bash
+curl --request POST http://localhost:8000/api/v1/auth/refresh \
+  --cookie "refresh_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+### curl example (body fallback)
+
+```bash
+curl --request POST http://localhost:8000/api/v1/auth/refresh \
+  --header "Content-Type: application/json" \
+  --data '{"refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."}'
+```
+
+---
+
+## POST /api/v1/auth/logout
+
+Invalidate the current session. Requires a valid Bearer token. No request body is needed.
+
+### curl example
+
+```bash
+curl --request POST http://localhost:8000/api/v1/auth/logout \
+  --header "Authorization: Bearer <access_token>"
+```
+
+---
+
+## GET /api/v1/auth/me
+
+Return the full profile of the currently authenticated user, including any role-specific nested profile (e.g., `doctor_profile`, `patient_profile`).
+
+### curl example
+
+```bash
+curl http://localhost:8000/api/v1/auth/me \
+  --header "Authorization: Bearer <access_token>"
+```
+
+### Response fields
+
+<ResponseField name="id" type="string" required>
+  UUID of the user.
+</ResponseField>
+
+<ResponseField name="email" type="string" required>
+  The user's email address.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  The user's full name.
+</ResponseField>
+
+<ResponseField name="role" type="string" required>
+  The user's role. One of: `admin`, `doctor`, `receptionist`, `patient`, `pharmacy_manager`, `delivery_driver`.
+</ResponseField>
+
+<ResponseField name="phone" type="string">
+  Optional phone number.
+</ResponseField>
+
+<ResponseField name="avatar_url" type="string">
+  Optional URL to the user's avatar image.
+</ResponseField>
+
+<ResponseField name="is_active" type="boolean" required>
+  Whether the account is active.
+</ResponseField>
+
+<ResponseField name="created_at" type="string" required>
+  ISO 8601 timestamp of account creation.
+</ResponseField>
+
+<ResponseField name="updated_at" type="string" required>
+  ISO 8601 timestamp of last update.
+</ResponseField>
+
+<ResponseField name="doctor_profile" type="object">
+  Present when `role` is `doctor`.
+  <Expandable title="properties">
+    <ResponseField name="user_id" type="string">UUID of the doctor.</ResponseField>
+    <ResponseField name="clinic_id" type="string">UUID of the doctor's clinic.</ResponseField>
+    <ResponseField name="specialty" type="string">Medical specialty.</ResponseField>
+    <ResponseField name="license_number" type="string">Professional license number.</ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="patient_profile" type="object">
+  Present when `role` is `patient`.
+  <Expandable title="properties">
+    <ResponseField name="user_id" type="string">UUID of the patient.</ResponseField>
+    <ResponseField name="date_of_birth" type="string">ISO 8601 date of birth.</ResponseField>
+    <ResponseField name="blood_type" type="string">Patient's blood type.</ResponseField>
+    <ResponseField name="allergies" type="string[]">List of known allergies.</ResponseField>
+    <ResponseField name="medical_notes" type="string">Free-form medical notes.</ResponseField>
+  </Expandable>
+</ResponseField>
